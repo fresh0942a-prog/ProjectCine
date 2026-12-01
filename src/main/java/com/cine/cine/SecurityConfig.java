@@ -23,12 +23,14 @@ public class SecurityConfig {
                 .requestMatchers("/empresa/**").hasRole("ADMIN_GENERAL")
                 .requestMatchers("/usuario/**", "/pelicula/**", "/snack/**", "/sala/**", "/funcion/**")
                 .hasAnyRole("ADMIN", "ADMIN_GENERAL")
+                .requestMatchers("/compra/**", "/mis-compras/**").authenticated()
+                .requestMatchers("/venta/**", "/reporte/**").hasAnyRole("ADMIN", "ADMIN_GENERAL")
                 .anyRequest().permitAll())
                 .formLogin(form -> form
                 .loginPage("/login")
                 .usernameParameter("correo")
                 .passwordParameter("contrasena")
-                .defaultSuccessUrl("/", true)
+                .defaultSuccessUrl("/")
                 .failureUrl("/login?error"))
                 .logout(logout -> logout
                 .logoutUrl("/logout")

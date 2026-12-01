@@ -59,6 +59,7 @@
                     <span th:if="${funcion.idFuncion == idFuncion}" class="badge text-bg-success">[[#{funcion.seleccionada}]]</span>
                     <a th:unless="${funcion.idFuncion == idFuncion}" th:href="@{/cartelera/detalle/{id}(id=${pelicula.idPelicula},
                     idFuncion=${funcion.idFuncion})}" class="btn btn-primary btn-sm">[[#{funcion.seleccionar}]]</a>
+                     <a th:href="@{/compra/entradas/{id}(id=${funcion.idFuncion})}" class="btn btn-success btn-sm">[[#{cartelera.comprar}]]</a>               
                 </td>
             </tr>
         </tbody>
