@@ -1,14 +1,16 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.cine.cine.service;
 
+import com.cine.cine.domain.DetalleVenta;
 import com.cine.cine.domain.Funcion;
+import com.cine.cine.domain.ReservaTemporal;
 import com.cine.cine.domain.Usuario;
+import com.cine.cine.repository.DetalleVentaRepository;
 import com.cine.cine.repository.ReservaTemporalRepository;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,21 +19,86 @@ import org.springframework.transaction.annotation.Transactional;
 public class ReservaService {
 
     private final ReservaTemporalRepository reservaTemporalRepository;
+    private final DetalleVentaRepository detalleVentaRepository;
 
-    // HU-17 (Emanuel): guarda una reserva de 10 minutos por cada asiento
+    // Reserva los asientos durante 10 minutos.
     @Transactional
     public void reservar(Usuario usuario, Funcion funcion, List<String> asientos) {
+
+        if (asientos == null || asientos.isEmpty()) {
+            throw new IllegalArgumentException("Debe seleccionar al menos un asiento.");
+        }
+
+        // Elimina las reservas anteriores de este usuario para esta función.
+        reservaTemporalRepository.deleteByUsuarioAndFuncion(usuario, funcion);
+
+        LocalDateTime ahora = LocalDateTime.now();
+
+        // Consulta los asientos que ya fueron vendidos.
+        List<DetalleVenta> vendidos =
+                detalleVentaRepository.findByFuncionAndAsientoIsNotNull(funcion);
+
+        // Consulta las reservas temporales que siguen vigentes.
+        List<ReservaTemporal> reservados =
+                reservaTemporalRepository.findByFuncionAndVenceAfter(funcion, ahora);
+
+        for (String asiento : asientos) {
+
+            boolean estaVendido = vendidos.stream()
+                    .anyMatch(d -> asiento.equalsIgnoreCase(d.getAsiento()));
+
+            boolean reservadoPorOtro = reservados.stream()
+                    .anyMatch(r -> asiento.equalsIgnoreCase(r.getAsiento())
+                    && !r.getUsuario().getIdUsuario().equals(usuario.getIdUsuario()));
+
+            if (estaVendido || reservadoPorOtro) {
+                throw new IllegalStateException(
+                        "El asiento " + asiento + " ya no está disponible.");
+            }
+        }
+
+        // Guarda una reserva temporal por cada asiento.
+        for (String asiento : asientos) {
+            ReservaTemporal reserva = new ReservaTemporal();
+            reserva.setUsuario(usuario);
+            reserva.setFuncion(funcion);
+            reserva.setAsiento(asiento);
+            reserva.setVence(ahora.plusMinutes(10));
+
+            reservaTemporalRepository.save(reserva);
+        }
     }
 
-    // HU-17 (Emanuel): borra las reservas del usuario en esa funcion
+    // Libera las reservas de un usuario para una función.
     @Transactional
     public void liberar(Usuario usuario, Funcion funcion) {
+        reservaTemporalRepository.deleteByUsuarioAndFuncion(usuario, funcion);
     }
 
-    // HU-17 (Emanuel): segundos que le quedan a la reserva del usuario, 0 si no tiene o ya vencio
+    // Devuelve los segundos restantes de la reserva.
     @Transactional(readOnly = true)
     public long getSegundosRestantes(Usuario usuario, Funcion funcion) {
-        return 600;
+
+        List<ReservaTemporal> reservas =
+                reservaTemporalRepository.findByUsuarioAndFuncion(usuario, funcion);
+
+        if (reservas.isEmpty()) {
+            return 0;
+        }
+
+        LocalDateTime vencimiento = reservas.stream()
+                .map(ReservaTemporal::getVence)
+                .max(LocalDateTime::compareTo)
+                .orElse(null);
+
+        if (vencimiento == null) {
+            return 0;
+        }
+
+        long segundos = Duration.between(
+                LocalDateTime.now(), vencimiento).getSeconds();
+
+        return Math.max(segundos, 0);
     }
 
     @Transactional(readOnly = true)
@@ -39,8 +106,10 @@ public class ReservaService {
         return getSegundosRestantes(usuario, funcion) > 0;
     }
 
-    // HU-17 (Emanuel): borra las reservas vencidas; se llama con @Scheduled cada minuto
+    // Elimina automáticamente las reservas vencidas cada minuto.
+    @Scheduled(fixedRate = 60000)
     @Transactional
     public void liberarVencidas() {
+        reservaTemporalRepository.deleteByVenceBefore(LocalDateTime.now());
     }
 }
