@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<!--
+Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+Click nbfs://nbhost/SystemFileSystem/Templates/Other/html.html to edit this template
+-->
+<section th:fragment="resumen" class="container mt-3">
+    <h3>[[#{pago.titulo}]]</h3>
+    <p>[[#{pago.subtitulo}]]</p>
+    <section th:replace="~{general/fragmentos :: pasosCompra(4)}"></section>
+    <div class="alert alert-warning">
+        [[#{pago.tiempoRestante}]]
+        <strong id="temporizador" th:data-segundos="${segundos}" th:data-url="@{/compra/pago}"></strong>
+        [[#{pago.minutos}]]
+    </div>
+    <div th:if="${error}" class="alert alert-danger">[[${error}]]</div>
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-header">[[#{pago.resumen}]]</div>
+                <div class="card-body">
+                    <p class="mb-1"><strong>[[#{pago.pelicula}]]:</strong> [[${funcion.pelicula.titulo}]]</p>
+                    <p class="mb-1"><strong>[[#{pago.funcion}]]:</strong> [[${#temporals.format(funcion.fechaHora, 'dd/MM/yyyy HH:mm')}]]</p>
+                    <p class="mb-1"><strong>[[#{pago.sala}]]:</strong> [[${funcion.sala.nombre}]]</p>
+                    <p class="mb-1"><strong>[[#{pago.asientos}]]:</strong> [[${#strings.listJoin(compra.asientos, ', ')}]]</p>
+                    <p class="mb-1"><strong>[[#{pago.entradas}]]:</strong>
+                        [[${compra.asientos.size()}]] x ₡[[${#numbers.formatDecimal(funcion.precio, 1, 'COMMA', 2, 'POINT')}]]</p>
+                    <p class="mb-1"><strong>[[#{pago.snacks}]]:</strong>
+                        <span th:if="${detallesSnack.empty}">[[#{pago.sinSnacks}]]</span>
+                        <span th:each="detalle, fila : ${detallesSnack}">[[${detalle.cantidad}]] x [[${detalle.snack.nombre}]][[${fila.last} ? '' : ', ']]</span>
+                    </p>
+                    <p class="mb-1"><strong>[[#{pago.subtotalSnacks}]]:</strong>
+                        ₡[[${#numbers.formatDecimal(totalSnacks, 1, 'COMMA', 2, 'POINT')}]]</p>
+                    <h5 class="mt-3">[[#{pago.total}]]: ₡[[${#numbers.formatDecimal(total, 1, 'COMMA', 2, 'POINT')}]]</h5>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-header">[[#{pago.metodo}]]</div>
+                <div class="card-body">
+                    <ul class="nav nav-tabs mb-3">
+                        <li class="nav-item">
+                            <button type="button" class="nav-link" th:classappend="${metodoPago != 'SINPE'} ? 'active'"
+                                    data-bs-toggle="tab" data-bs-target="#tabTarjeta">[[#{pago.tarjeta}]]</button>
+                        </li>
+                        <li class="nav-item">
+                            <button type="button" class="nav-link" th:classappend="${metodoPago == 'SINPE'} ? 'active'"
+                                    data-bs-toggle="tab" data-bs-target="#tabSinpe">[[#{pago.sinpe}]]</button>
+                        </li>
+                    </ul>
+                    <div class="tab-content">
+                        <div id="tabTarjeta" class="tab-pane" th:classappend="${metodoPago != 'SINPE'} ? 'active'">
+                            <form th:action="@{/compra/pago}" method="post">
+                                <input type="hidden" name="metodoPago" value="TARJETA"/>
+                                <div class="mb-3">
+                                    <label for="nombreTarjeta" class="form-label">[[#{pago.nombreTarjeta}]]</label>
+                                    <input type="text" id="nombreTarjeta" name="nombreTarjeta" class="form-control"
+                                           maxlength="100" th:placeholder="#{pago.nombreTarjetaAyuda}" required/>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="numeroTarjeta" class="form-label">[[#{pago.numeroTarjeta}]]</label>
+                                    <input type="text" id="numeroTarjeta" name="numeroTarjeta" class="form-control"
+                                           maxlength="19" placeholder="0000 0000 0000 0000" required/>
+                                </div>
+                                <div class="row">
+                                    <div class="col mb-3">
+                                        <label for="vencimiento" class="form-label">[[#{pago.vencimiento}]]</label>
+                                        <input type="text" id="vencimiento" name="vencimiento" class="form-control"
+                                               maxlength="5" th:placeholder="#{pago.formatoVencimiento}" required/>
+                                    </div>
+                                    <div class="col mb-3">
+                                        <label for="cvv" class="form-label">[[#{pago.cvv}]]</label>
+                                        <input type="password" id="cvv" name="cvv" class="form-control"
+                                               maxlength="3" placeholder="123" required/>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-success">[[#{pago.pagar}]] ₡[[${#numbers.formatDecimal(total, 1, 'COMMA', 2, 'POINT')}]]</button>
+                            </form>
+                        </div>
+                        <div id="tabSinpe" class="tab-pane" th:classappend="${metodoPago == 'SINPE'} ? 'active'">
+                            <p>[[#{pago.sinpeAyuda}]]</p>
+                            <form th:action="@{/compra/pago}" method="post">
+                                <input type="hidden" name="metodoPago" value="SINPE"/>
+                                <div class="mb-3">
+                                    <label for="telefono" class="form-label">[[#{pago.telefono}]]</label>
+                                    <input type="text" id="telefono" name="telefono" class="form-control"
+                                           maxlength="8" placeholder="88888888" required/>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="referencia" class="form-label">[[#{pago.referencia}]]</label>
+                                    <input type="text" id="referencia" name="referencia" class="form-control"
+                                           maxlength="20" required/>
+                                </div>
+                                <button type="submit" class="btn btn-success">[[#{pago.pagar}]] ₡[[${#numbers.formatDecimal(total, 1, 'COMMA', 2, 'POINT')}]]</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <form th:action="@{/compra/cancelar}" method="post" class="mt-3">
+                <button type="submit" class="btn btn-outline-danger">[[#{pago.cancelar}]]</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section th:fragment="rechazo" class="container mt-3">
+    <h3>[[#{pago.noCompletada}]]</h3>
+    <p>[[#{pago.noCompletadaDetalle}]]</p>
+    <div class="card">
+        <div class="card-header" th:if="${motivo == 'pago'}">[[#{pago.rechazadoTitulo}]]</div>
+        <div class="card-header" th:if="${motivo == 'expirada'}">[[#{pago.expiradaTitulo}]]</div>
+        <div class="card-header" th:if="${motivo == 'ocupado'}">[[#{pago.ocupadoTitulo}]]</div>
+        <div class="card-body">
+            <div th:if="${motivo == 'pago'}" class="alert alert-danger">[[#{pago.rechazadoMensaje}]]</div>
+            <div th:if="${motivo == 'expirada'}" class="alert alert-warning">[[#{pago.expiradaMensaje}]]</div>
+            <div th:if="${motivo == 'ocupado'}" class="alert alert-danger">[[#{pago.ocupadoMensaje}]]</div>
+            <a th:if="${hayCompra}" th:href="@{/compra/asientos}" class="btn btn-primary"
+               th:text="${motivo == 'pago'} ? #{pago.intentar} : #{pago.seleccionarAsientos}"></a>
+            <a th:href="@{${cartelera}}" class="btn btn-secondary">[[#{pago.volverCartelera}]]</a>
+        </div>
+    </div>
+</section>
