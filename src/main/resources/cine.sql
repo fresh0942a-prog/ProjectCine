@@ -17,7 +17,7 @@ create table funcion (id_funcion int auto_increment primary key, fecha_hora date
   foreign key (id_pelicula) references pelicula(id_pelicula), foreign key (id_sala) references sala(id_sala));
 create table snack (id_snack int auto_increment primary key, nombre varchar(100), descripcion varchar(255), precio double, ruta_imagen varchar(1024), activo boolean, id_empresa int,
   foreign key (id_empresa) references empresa(id_empresa));
-create table detalle_venta (id_detalle_venta int auto_increment primary key, id_venta int, fecha datetime, asiento varchar(5), cantidad int, precio double, id_usuario int, id_funcion int, id_snack int,
+create table detalle_venta (id_detalle_venta int auto_increment primary key, id_venta int, fecha datetime, asiento varchar(5), cantidad int, precio double, id_usuario int, id_funcion int, id_snack int, estado enum('Reservada','Pagada'),
   unique (id_funcion, asiento),
   foreign key (id_usuario) references usuario(id_usuario), foreign key (id_funcion) references funcion(id_funcion), foreign key (id_snack) references snack(id_snack));
 
@@ -68,8 +68,8 @@ insert into snack (nombre, descripcion, precio, activo, id_empresa) values
 ('Palomitas grandes', 'Con mantequilla', 2800, true, 2),
 ('Combo nachos', 'Nachos y refresco', 4300, true, 3);
 
-insert into detalle_venta (id_venta, fecha, asiento, cantidad, precio, id_usuario, id_funcion, id_snack) values
-(1, now(), 'B3', 1, 3500, 5, 1, null),
-(1, now(), 'B4', 1, 3500, 5, 1, null),
-(1, now(), null, 1, 3000, 5, null, 1),
-(2, now() - interval 4 day, 'C5', 1, 3000, 6, 3, null);
+insert into detalle_venta (id_venta, fecha, asiento, cantidad, precio, id_usuario, id_funcion, id_snack, estado) values
+(1, now(), 'B3', 1, 3500, 5, 1, null, 'Pagada'),
+(1, now(), 'B4', 1, 3500, 5, 1, null, 'Pagada'),
+(1, now(), null, 1, 3000, 5, null, 1, 'Pagada'),
+(2, now() - interval 4 day, 'C5', 1, 3000, 6, 3, null, 'Pagada');

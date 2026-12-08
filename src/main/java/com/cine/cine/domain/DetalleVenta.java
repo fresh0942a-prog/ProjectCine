@@ -18,6 +18,8 @@ public class DetalleVenta {
     private String asiento;
     private Integer cantidad;
     private Double precio;
+    @Enumerated(EnumType.STRING) // Mapea el enum de Java al campo ENUM de SQL como un String
+    private EstadoVenta estado;
 
     @ManyToOne
     @JoinColumn(name = "id_usuario")
