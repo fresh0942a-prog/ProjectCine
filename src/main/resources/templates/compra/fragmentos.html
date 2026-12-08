@@ -1,0 +1,85 @@
+<!-- Fragmento 1, muestra la función seleccionada y permite indicar la cantidad de entradas -->
+<section th:fragment="entradas" class="container py-4">
+    <div th:if="${error}" class="alert alert-danger">[[${error}]]</div>
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h4>[[#{compra.funcionSeleccionada}]]</h4>
+                </div>
+                <div class="card-body">
+                    <p><strong>[[#{funcion.pelicula}]]:</strong> [[${funcion.pelicula.titulo}]]</p>
+                    <p><strong>[[#{funcion.fechaHora}]]:</strong> [[${#temporals.format(funcion.fechaHora, 'dd/MM/yyyy HH:mm')}]]</p>
+                    <p><strong>[[#{funcion.sala}]]:</strong> [[${funcion.sala.nombre}]]</p>
+                    <p><strong>[[#{funcion.precio}]]:</strong> [[${#numbers.formatDecimal(funcion.precio, 1, 'COMMA', 2, 'POINT')}]]</p>
+                    <p><strong>[[#{compra.disponibilidad}]]:</strong> [[${disponibles}]] / [[${capacidad}]]</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h4>[[#{compra.entradas}]]</h4>
+                </div>
+                <div class="card-body">
+                    <div th:if="${disponibles == 0}" class="alert alert-warning">[[#{compra.agotada}]]</div>
+                    <form th:unless="${disponibles == 0}"
+                          th:action="@{/compra/asientos/}+${funcion.idFuncion}"
+                          method="get">
+                        <label>[[#{compra.cantidad}]]:</label>
+                        <input type="number"
+                               name="cantidad"
+                               value="1"
+                               min="1"
+                               th:max="${disponibles}"
+                               id="cantidadInput"
+                               class="form-control text-center mb-3"
+                               onchange="calcularSubtotalItem()"/>
+                        <span id="precioUnitario"
+                              th:data-precio="${funcion.precio}"
+                              style="display: none;">
+                        </span>
+                        <p class="h5">[[#{compra.total}]]:
+                            <span id="subtotalItemDisplay" class="text-success"></span>
+                        </p>
+                        <button type="submit" class="btn btn-success w-100">[[#{compra.continuar}]]</button>
+                    </form>
+                    <a th:href="@{/cartelera}" class="btn btn-outline-secondary w-100 mt-2">[[#{accion.regresar}]]</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calcularSubtotalItem() {
+            // 1. Obtener los elementos por sus IDs
+            var cantidadInput = document.getElementById('cantidadInput');
+            // El precio se obtiene del atributo data-precio (valor numérico sin formato)
+            var precioUnitarioSpan = document.getElementById('precioUnitario');
+            var subtotalDisplay = document.getElementById('subtotalItemDisplay');
+
+            // Verificación de existencia de elementos
+            if (!cantidadInput || !precioUnitarioSpan || !subtotalDisplay)
+                return;
+
+            // 2. Leer y parsear los valores
+            var cantidad = parseInt(cantidadInput.value) || 0;
+            var precioUnitario = parseFloat(precioUnitarioSpan.dataset.precio) || 0;
+
+            // 3. Calcular y formatear
+            var nuevoSubtotal = cantidad * precioUnitario;
+
+            // 4. Actualizar la visualización del Subtotal
+            subtotalDisplay.textContent = formatAsCurrency(nuevoSubtotal);
+        }
+        function formatAsCurrency(number) {
+            if (isNaN(number))
+                return "$0.00";
+            return new Intl.NumberFormat('es-CR', {// Ejemplo: Español de Costa Rica
+                style: 'currency',
+                currency: 'CRC' // Ejemplo: Colon Costarricense. Cambie a 'USD', 'EUR', etc.
+            }).format(number);
+        }
+        window.onload = calcularSubtotalItem;
+    </script>
+</section>
