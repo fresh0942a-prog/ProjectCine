@@ -83,3 +83,120 @@
         window.onload = calcularSubtotalItem;
     </script>
 </section>
+
+<!-- Fragmento 2, muestra los asientos de la sala, los ocupados o retenidos no se pueden seleccionar -->
+<section th:fragment="asientos" class="container py-4">
+    <div th:if="${error}" class="alert alert-danger">[[${error}]]</div>
+    <div class="card">
+        <div class="card-header">
+            <h4>[[#{compra.seleccioneAsientos}]]: [[${cantidad}]]</h4>
+            <p class="mb-0">
+                [[${funcion.pelicula.titulo}]],
+                [[${#temporals.format(funcion.fechaHora, 'dd/MM/yyyy HH:mm')}]],
+                [[${funcion.sala.nombre}]].
+                [[#{compra.total}]]: [[${#numbers.formatDecimal(funcion.precio * cantidad, 1, 'COMMA', 2, 'POINT')}]]
+            </p>
+        </div>
+        <div class="card-body text-center">
+            <div class="bg-dark text-white mb-4 py-1">[[#{compra.pantalla}]]</div>
+            <form th:action="@{/compra/reservar}" method="post">
+                <input type="hidden" name="idFuncion" th:value="${funcion.idFuncion}"/>
+                <input type="hidden" name="cantidad" th:value="${cantidad}"/>
+                <div class="mb-2" th:each="fila : ${filas}">
+                    <strong class="me-2">[[${fila}]]</strong>
+                    <th:block th:each="numero : ${#numbers.sequence(1, funcion.sala.asientosPorFila)}"
+                              th:with="asiento=${fila + numero}">
+                        <input type="checkbox"
+                               class="btn-check"
+                               name="asientos"
+                               th:id="${asiento}"
+                               th:value="${asiento}"
+                               th:disabled="${ocupados.contains(asiento)}"/>
+                        <label th:for="${asiento}"
+                               th:class="${ocupados.contains(asiento)} ? 'btn btn-secondary btn-sm' : 'btn btn-outline-danger btn-sm'">
+                            [[${numero}]]
+                        </label>
+                    </th:block>
+                </div>
+                <p class="mt-3">
+                    <span class="btn btn-outline-danger btn-sm">&nbsp;</span> [[#{compra.disponible}]]
+                    <span class="btn btn-secondary btn-sm ms-3">&nbsp;</span> [[#{compra.ocupado}]]
+                    <span class="btn btn-danger btn-sm ms-3">&nbsp;</span> [[#{compra.seleccionado}]]
+                </p>
+                <button type="submit" class="btn btn-success">[[#{compra.continuar}]]</button>
+                <a th:href="@{/compra/entradas/}+${funcion.idFuncion}" class="btn btn-outline-secondary">[[#{accion.regresar}]]</a>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- Fragmento 3, muestra los asientos retenidos y el tiempo restante de la reserva -->
+<section th:fragment="resumen" class="container py-4">
+    <div class="alert alert-warning">
+        [[#{compra.tiempoRestante}]]: <strong id="tiempoRestante"></strong>
+        <span id="segundosRestantes"
+              th:data-segundos="${segundosRestantes}"
+              style="display: none;">
+        </span>
+    </div>
+    <div class="card mx-auto" style="max-width: 800px;">
+        <div class="card-header">
+            <h4>[[#{compra.resumen}]]</h4>
+        </div>
+        <div class="card-body">
+            <p><strong>[[#{funcion.pelicula}]]:</strong> [[${funcion.pelicula.titulo}]]</p>
+            <p><strong>[[#{funcion.fechaHora}]]:</strong> [[${#temporals.format(funcion.fechaHora, 'dd/MM/yyyy HH:mm')}]]</p>
+            <p><strong>[[#{funcion.sala}]]:</strong> [[${funcion.sala.nombre}]]</p>
+            <table class="table table-striped">
+                <thead class="table-dark">
+                    <tr>
+                        <th>[[#{compra.asiento}]]</th>
+                        <th class="text-end">[[#{funcion.precio}]]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="detalle : ${detalles}">
+                        <td>[[${detalle.asiento}]]</td>
+                        <td class="text-end">[[${#numbers.formatDecimal(detalle.precio, 1, 'COMMA', 2, 'POINT')}]]</td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td class="text-end"><strong>[[#{compra.total}]]:</strong></td>
+                        <td class="text-end text-success">
+                            <strong>[[${#numbers.formatDecimal(total, 1, 'COMMA', 2, 'POINT')}]]</strong>
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+            <div class="text-center">
+                <form th:action="@{/compra/confirmar}" method="post" class="d-inline">
+                    <input type="hidden" name="idFuncion" th:value="${idFuncion}"/>
+                    <input type="hidden" name="idVenta" th:value="${idVenta}"/>
+                    <button type="submit" class="btn btn-success">[[#{compra.confirmar}]]</button>
+                </form>
+                <form th:action="@{/compra/cancelar}" method="post" class="d-inline">
+                    <input type="hidden" name="idVenta" th:value="${idVenta}"/>
+                    <button type="submit" class="btn btn-outline-danger">[[#{compra.cancelar}]]</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Cuenta regresiva de la reserva, al terminar se recarga la página y el servidor avisa que expiró
+        var segundos = parseInt(document.getElementById('segundosRestantes').dataset.segundos) || 0;
+        function mostrarTiempo() {
+            if (segundos < 0) {
+                window.location.reload();
+                return;
+            }
+            var minutos = Math.floor(segundos / 60);
+            var resto = segundos % 60;
+            document.getElementById('tiempoRestante').textContent = minutos + ':' + (resto < 10 ? '0' : '') + resto;
+            segundos--;
+        }
+        mostrarTiempo();
+        setInterval(mostrarTiempo, 1000);
+    </script>
+</section>

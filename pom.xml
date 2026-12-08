@@ -94,6 +94,10 @@
             <artifactId>firebase-admin</artifactId>
             <version>9.5.0</version>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
     </dependencies>
 
     <build>
@@ -110,7 +114,7 @@
                         <id>default-compile</id>
                         <phase>compile</phase>
                         <goals>
-                            </goals>
+                        </goals>
                         <configuration>
                             <annotationProcessorPaths>
                                 <path>
@@ -124,7 +128,7 @@
                         <id>default-testCompile</id>
                         <phase>test-compile</phase>
                         <goals>
-                            </goals>
+                        </goals>
                         <configuration>
                             <annotationProcessorPaths>
                                 <path>

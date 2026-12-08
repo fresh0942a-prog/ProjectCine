@@ -3,7 +3,11 @@ package com.cine.cine.service;
 import com.cine.cine.domain.*;
 import com.cine.cine.repository.DetalleVentaRepository;
 import com.cine.cine.repository.FuncionRepository;
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,6 +57,106 @@ public class CompraService {
         if (cantidad > calcularDisponibles(funcion)) {
             throw new RuntimeException("No hay suficientes asientos disponibles para " + cantidad + " entradas.");
         }
+    }
+
+    // --- 2. Mapa de asientos (HU-04) ---
+    public List<String> obtenerFilas(Sala sala) {
+        List<String> filas = new ArrayList<>();
+        for (int i = 0; i < sala.getFilas(); i++) {
+            filas.add(String.valueOf((char) ('A' + i))); // Fila 0 = A, fila 1 = B...
+        }
+        return filas;
+    }
+
+    @Transactional
+    public List<String> obtenerAsientosOcupados(Funcion funcion) {
+        liberarReservasVencidas();
+        return detalleVentaRepository.findByFuncionAndAsientoIsNotNull(funcion).stream()
+                .map(DetalleVenta::getAsiento) // Solo interesa el código del asiento, ej: B3
+                .toList();
+    }
+
+    // --- 3. Reserva temporal de asientos (HU-17) ---
+    @Transactional
+    public void liberarReservasCliente(Funcion funcion, Usuario usuario) {
+        // Si el cliente vuelve a elegir asientos, se sueltan los que tenía retenidos en esta función
+        detalleVentaRepository.deleteByFuncionAndUsuarioAndEstado(funcion, usuario, EstadoVenta.Reservada);
+        detalleVentaRepository.flush();
+    }
+
+    @Transactional
+    public Integer reservarAsientos(Funcion funcion, List<String> asientos, int cantidad, Usuario usuario) {
+        // 1. La cantidad de asientos debe coincidir con la cantidad de entradas
+        if (asientos == null || asientos.size() != cantidad) {
+            throw new RuntimeException("Debe seleccionar exactamente " + cantidad + " asientos.");
+        }
+
+        // 2. Los asientos deben existir en la sala
+        List<String> validos = new ArrayList<>();
+        for (String fila : obtenerFilas(funcion.getSala())) {
+            for (int numero = 1; numero <= funcion.getSala().getAsientosPorFila(); numero++) {
+                validos.add(fila + numero);
+            }
+        }
+        if (!validos.containsAll(asientos)) {
+            throw new RuntimeException("Uno de los asientos seleccionados no existe en la sala.");
+        }
+
+        // 3. Liberar las reservas vencidas antes de guardar
+        liberarReservasVencidas();
+
+        // 4. Generar el número de venta (el siguiente al último registrado)
+        DetalleVenta ultima = detalleVentaRepository.findTopByOrderByIdVentaDesc();
+        Integer idVenta = (ultima == null) ? 1 : ultima.getIdVenta() + 1;
+
+        // 5. Crear una línea por asiento con estado Reservada
+        for (String asiento : asientos) {
+            DetalleVenta detalle = new DetalleVenta();
+            detalle.setIdVenta(idVenta);
+            detalle.setFecha(LocalDateTime.now()); // Desde esta hora corre el tiempo de la reserva
+            detalle.setAsiento(asiento);
+            detalle.setCantidad(1);
+            detalle.setPrecio(funcion.getPrecio());
+            detalle.setUsuario(usuario);
+            detalle.setFuncion(funcion);
+            detalle.setEstado(EstadoVenta.Reservada);
+            try {
+                // El unique (id_funcion, asiento) impide que dos clientes tomen el mismo asiento
+                detalleVentaRepository.saveAndFlush(detalle);
+            } catch (DataIntegrityViolationException e) {
+                throw new IllegalStateException("El asiento " + asiento + " ya fue tomado por otro cliente.", e);
+            }
+        }
+        return idVenta;
+    }
+
+    @Transactional
+    public List<DetalleVenta> obtenerReserva(Integer idVenta, Usuario usuario) {
+        liberarReservasVencidas();
+        List<DetalleVenta> detalles = detalleVentaRepository.findByIdVentaAndUsuarioAndEstado(idVenta, usuario, EstadoVenta.Reservada);
+        if (detalles.isEmpty()) {
+            throw new RuntimeException("Su reserva expiró y los asientos fueron liberados. Seleccione sus asientos de nuevo.");
+        }
+        return detalles;
+    }
+
+    public long calcularSegundosRestantes(List<DetalleVenta> detalles) {
+        LocalDateTime vence = detalles.get(0).getFecha().plusMinutes(MINUTOS_RESERVA);
+        return Math.max(0, Duration.between(LocalDateTime.now(), vence).getSeconds());
+    }
+
+    public Double calcularTotal(List<DetalleVenta> detalles) {
+        // Sumar el precio de todas las líneas de la venta
+        return detalles.stream()
+            .mapToDouble(d -> d.getPrecio() * d.getCantidad())
+            .sum();
+    }
+
+    @Transactional
+    public void cancelarReserva(Integer idVenta, Usuario usuario) {
+        // Al cancelar, los asientos se liberan de inmediato
+        detalleVentaRepository.deleteAll(
+            detalleVentaRepository.findByIdVentaAndUsuarioAndEstado(idVenta, usuario, EstadoVenta.Reservada));
     }
 
     private void liberarReservasVencidas() {

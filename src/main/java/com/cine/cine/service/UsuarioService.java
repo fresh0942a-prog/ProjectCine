@@ -27,6 +27,11 @@ public class UsuarioService {
         return usuarioRepository.findById(idUsuario);
     }
 
+    @Transactional(readOnly = true)
+    public Optional<Usuario> getUsuarioPorCorreo(String correo) {
+        return usuarioRepository.findByCorreo(correo);
+    }
+
     @Transactional
     public void save(Usuario usuario) {
         usuarioRepository.save(usuario);

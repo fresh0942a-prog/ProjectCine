@@ -1,7 +1,13 @@
 package com.cine.cine.controller;
 
+import com.cine.cine.domain.DetalleVenta;
 import com.cine.cine.domain.Funcion;
+import com.cine.cine.domain.Usuario;
 import com.cine.cine.service.CompraService;
+import com.cine.cine.service.UsuarioService;
+import java.util.List;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -12,9 +18,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class CompraController {
 
     private final CompraService compraService;
+    private final UsuarioService usuarioService;
 
-    public CompraController(CompraService compraService) {
+    public CompraController(CompraService compraService, UsuarioService usuarioService) {
         this.compraService = compraService;
+        this.usuarioService = usuarioService;
     }
 
     // --- 1. CANTIDAD DE ENTRADAS (HU-03) ---
@@ -37,5 +45,97 @@ public class CompraController {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
             return "redirect:/cartelera";
         }
+    }
+
+    // --- 2. SELECCIÓN DE ASIENTOS (HU-04) ---
+    @GetMapping("/asientos/{idFuncion}")
+    public String asientos(
+            @PathVariable("idFuncion") Integer idFuncion,
+            @RequestParam("cantidad") int cantidad,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        try {
+            Funcion funcion = compraService.obtenerFuncion(idFuncion);
+
+            // 1. Si el cliente regresa a esta pantalla se liberan sus asientos retenidos
+            compraService.liberarReservasCliente(funcion, obtenerUsuario());
+
+            // 2. Verificar que existan espacios para la cantidad pedida
+            compraService.validarCantidad(funcion, cantidad);
+
+            // 3. Datos para dibujar la sala
+            model.addAttribute("funcion", funcion);
+            model.addAttribute("cantidad", cantidad);
+            model.addAttribute("filas", compraService.obtenerFilas(funcion.getSala()));
+            model.addAttribute("ocupados", compraService.obtenerAsientosOcupados(funcion));
+
+            return "compra/asientos";
+
+        } catch (RuntimeException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/compra/entradas/" + idFuncion;
+        }
+    }
+
+    // --- 3. RESERVAR LOS ASIENTOS (HU-17) ---
+    @PostMapping("/reservar")
+    public String reservar(
+            @RequestParam("idFuncion") Integer idFuncion,
+            @RequestParam("cantidad") int cantidad,
+            @RequestParam(value = "asientos", required = false) List<String> asientos,
+            RedirectAttributes redirectAttributes) {
+        try {
+            Funcion funcion = compraService.obtenerFuncion(idFuncion);
+
+            // La lógica transaccional ocurre en el servicio
+            Integer idVenta = compraService.reservarAsientos(funcion, asientos, cantidad, obtenerUsuario());
+
+            return "redirect:/compra/resumen/" + idFuncion + "/" + idVenta;
+
+        } catch (RuntimeException e) {
+            // Cantidad distinta, asiento inexistente o tomado por otro cliente
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/compra/asientos/" + idFuncion + "?cantidad=" + cantidad;
+        }
+    }
+
+    // --- 4. RESUMEN CON EL TIEMPO RESTANTE DE LA RESERVA ---
+    @GetMapping("/resumen/{idFuncion}/{idVenta}")
+    public String resumen(
+            @PathVariable("idFuncion") Integer idFuncion,
+            @PathVariable("idVenta") Integer idVenta,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        try {
+            List<DetalleVenta> detalles = compraService.obtenerReserva(idVenta, obtenerUsuario());
+
+            model.addAttribute("idFuncion", idFuncion);
+            model.addAttribute("idVenta", idVenta);
+            model.addAttribute("funcion", detalles.get(0).getFuncion());
+            model.addAttribute("detalles", detalles);
+            model.addAttribute("total", compraService.calcularTotal(detalles));
+            model.addAttribute("segundosRestantes", compraService.calcularSegundosRestantes(detalles));
+
+            return "compra/resumen";
+
+        } catch (RuntimeException e) {
+            // La reserva expiró
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/compra/entradas/" + idFuncion;
+        }
+    }
+
+    // --- 5. CANCELAR, LOS ASIENTOS SE LIBERAN DE INMEDIATO ---
+    @PostMapping("/cancelar")
+    public String cancelar(@RequestParam("idVenta") Integer idVenta) {
+        compraService.cancelarReserva(idVenta, obtenerUsuario());
+        return "redirect:/cartelera";
+    }
+
+    private Usuario obtenerUsuario() {
+        // Obtención del usuario autenticado, el username es el correo
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String correo = auth.getName();
+        return usuarioService.getUsuarioPorCorreo(correo).get();
     }
 }
