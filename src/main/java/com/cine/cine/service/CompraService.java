@@ -159,6 +159,25 @@ public class CompraService {
             detalleVentaRepository.findByIdVentaAndUsuarioAndEstado(idVenta, usuario, EstadoVenta.Reservada));
     }
 
+    // --- 4. Confirmar la compra ---
+    @Transactional
+    public void confirmarCompra(Integer idVenta, Usuario usuario) {
+        // 1. Verificar que la reserva siga vigente (lanza excepción si expiró)
+        List<DetalleVenta> detalles = obtenerReserva(idVenta, usuario);
+
+        // 2. Los asientos pasan a Pagada (HU-08 agregará aquí el proceso de pago)
+        for (DetalleVenta detalle : detalles) {
+            detalle.setEstado(EstadoVenta.Pagada);
+            detalle.setFecha(LocalDateTime.now());
+            detalleVentaRepository.save(detalle);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<DetalleVenta> obtenerCompra(Integer idVenta, Usuario usuario) {
+        return detalleVentaRepository.findByIdVentaAndUsuarioAndEstado(idVenta, usuario, EstadoVenta.Pagada);
+    }
+
     private void liberarReservasVencidas() {
         // Las reservas con más de MINUTOS_RESERVA minutos se borran y sus asientos quedan libres
         detalleVentaRepository.deleteByEstadoAndFechaBefore(EstadoVenta.Reservada,

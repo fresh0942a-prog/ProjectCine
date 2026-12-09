@@ -200,3 +200,43 @@
         setInterval(mostrarTiempo, 1000);
     </script>
 </section>
+
+<!-- Fragmento 4, muestra la compra registrada -->
+<section th:fragment="confirmacion" class="container py-4">
+    <div class="card mx-auto" style="max-width: 800px;">
+        <div class="card-header bg-success text-white">
+            <h4 class="mb-0">[[#{compra.registrada}]]</h4>
+        </div>
+        <div class="card-body">
+            <p><strong>[[#{compra.numero}]]:</strong> [[${idVenta}]]</p>
+            <p><strong>[[#{funcion.pelicula}]]:</strong> [[${funcion.pelicula.titulo}]]</p>
+            <p><strong>[[#{funcion.fechaHora}]]:</strong> [[${#temporals.format(funcion.fechaHora, 'dd/MM/yyyy HH:mm')}]]</p>
+            <p><strong>[[#{funcion.sala}]]:</strong> [[${funcion.sala.nombre}]]</p>
+            <table class="table table-striped">
+                <thead class="table-dark">
+                    <tr>
+                        <th>[[#{compra.asiento}]]</th>
+                        <th class="text-end">[[#{funcion.precio}]]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="detalle : ${detalles}">
+                        <td>[[${detalle.asiento}]]</td>
+                        <td class="text-end">[[${#numbers.formatDecimal(detalle.precio, 1, 'COMMA', 2, 'POINT')}]]</td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td class="text-end"><strong>[[#{compra.total}]]:</strong></td>
+                        <td class="text-end text-success">
+                            <strong>[[${#numbers.formatDecimal(total, 1, 'COMMA', 2, 'POINT')}]]</strong>
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+            <div class="text-center">
+                <a th:href="@{/cartelera}" class="btn btn-primary">[[#{accion.regresar}]]</a>
+            </div>
+        </div>
+    </div>
+</section>

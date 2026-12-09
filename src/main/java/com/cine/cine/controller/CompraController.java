@@ -132,6 +132,40 @@ public class CompraController {
         return "redirect:/cartelera";
     }
 
+    // --- 6. CONFIRMAR LA COMPRA ---
+    @PostMapping("/confirmar")
+    public String confirmar(
+            @RequestParam("idFuncion") Integer idFuncion,
+            @RequestParam("idVenta") Integer idVenta,
+            RedirectAttributes redirectAttributes) {
+        try {
+            compraService.confirmarCompra(idVenta, obtenerUsuario());
+            return "redirect:/compra/confirmacion/" + idVenta;
+
+        } catch (RuntimeException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/compra/entradas/" + idFuncion;
+        }
+    }
+
+    // --- 7. COMPRA REGISTRADA ---
+    @GetMapping("/confirmacion/{idVenta}")
+    public String confirmacion(@PathVariable("idVenta") Integer idVenta, Model model) {
+        List<DetalleVenta> detalles = compraService.obtenerCompra(idVenta, obtenerUsuario());
+
+        if (detalles.isEmpty()) {
+            // La venta no existe o no pertenece al cliente
+            return "redirect:/cartelera";
+        }
+
+        model.addAttribute("idVenta", idVenta);
+        model.addAttribute("funcion", detalles.get(0).getFuncion());
+        model.addAttribute("detalles", detalles);
+        model.addAttribute("total", compraService.calcularTotal(detalles));
+
+        return "compra/confirmacion";
+    }
+
     private Usuario obtenerUsuario() {
         // Obtención del usuario autenticado, el username es el correo
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
