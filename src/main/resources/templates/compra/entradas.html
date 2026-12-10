@@ -1,121 +1,13 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-    <head th:replace="~{general/fragmentos :: head}"></head>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
+    <head th:replace="~{general/fragmentos :: head}"/>
     <body>
-        <style>
-            .asientos-grid {
-                display: grid;
-                gap: 12px;
-                justify-content: center;
-                margin: 25px auto;
-            }
+        <header th:replace="~{general/fragmentos :: header}"/>
 
-            .asiento-opcion {
-                width: 55px;
-                height: 45px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: 4px;
-                border: 1px solid #198754;
-                border-radius: 8px;
-                background-color: #d1e7dd;
-                color: #146c43;
-                cursor: pointer;
-            }
+        <section th:replace="~{compra/fragmentos :: entradas}"/>
 
-            .asiento-opcion input {
-                margin: 0;
-            }
-
-            .asiento-ocupado {
-                background-color: #d6d6d6 !important;
-                border-color: #aaa !important;
-                color: #666 !important;
-                cursor: not-allowed !important;
-                opacity: 1 !important;
-            }
-
-            .asiento-ocupado input {
-                cursor: not-allowed;
-            }
-        </style>
-        <header th:replace="~{general/fragmentos :: header}"></header>
-
-        <main class="container mt-4">
-            <h2>Seleccionar entradas</h2>
-
-            <h5 th:text="${funcion.pelicula.titulo}"></h5>
-
-            <p>
-                Sala:
-                <strong th:text="${funcion.sala.nombre}"></strong>
-            </p>
-
-            <p>
-                Precio por entrada:
-                <strong th:text="${#numbers.formatDecimal(funcion.precio, 1, 'COMMA', 2, 'POINT')}"></strong>
-            </p>
-
-            <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
-
-            <div class="card p-3 mb-3">
-                <h5 class="text-center">PANTALLA</h5>
-                <div class="bg-secondary rounded text-center text-white p-2 mb-4">
-                    PANTALLA
-                </div>
-
-                <form th:action="@{/compra/entradas/{id}(id=${funcion.idFuncion})}"
-                      method="post">
-
-                    <div class="row justify-content-center">
-                        <div class="col-md-10">
-                            <div class="d-flex flex-wrap justify-content-center gap-2">
-
-                                <div class="asientos-grid"
-                                     th:style="'grid-template-columns: repeat(' + ${funcion.sala.asientosPorFila} + ', 55px);'">
-
-                                    <label th:each="asiento : ${asientos}"
-                                           class="asiento-opcion"
-                                           th:classappend="${ocupados.contains(asiento) or reservados.contains(asiento)} ? ' asiento-ocupado' : ''">
-
-                                        <input type="checkbox"
-                                               name="asientos"
-                                               th:value="${asiento}"
-                                               th:disabled="${ocupados.contains(asiento) or reservados.contains(asiento)}">
-
-                                        <span th:text="${asiento}"></span>
-                                    </label>
-
-                                </div>
-
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="d-flex justify-content-center gap-3 mt-4 flex-wrap">
-                        <span class="badge text-bg-success">Disponible</span>
-                        <span class="badge text-bg-danger">Vendido</span>
-                        <span class="badge text-bg-secondary">Reservado</span>
-                    </div>
-
-                    <div class="text-center mt-4">
-                        <button type="submit" class="btn btn-primary">
-                            Continuar a snacks
-                        </button>
-
-                        <button type="submit"
-                                formaction="/compra/cancelar"
-                                formmethod="post"
-                                class="btn btn-secondary">
-                            Cancelar
-                        </button>
-                    </div>
-
-                </form>
-            </div>
-        </main>
-
-        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+        <footer th:replace="~{general/fragmentos :: footer}"/>
     </body>
 </html>
