@@ -10,6 +10,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/html.html to edit this temp
         <div class="container mt-3">
             <h3>[[#{inicio.titulo}]]</h3>
             <p>[[#{inicio.subtitulo}]]</p>
+            <div th:if="${error}" class="alert alert-danger">[[${error}]]</div>
             <div th:if="${empresas.empty}" class="alert alert-info">[[#{listado.sinDatos}]]</div>
             <div class="row">
                 <div th:each="empresa : ${empresas}" class="col-md-4 mb-3">

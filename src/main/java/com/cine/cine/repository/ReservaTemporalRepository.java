@@ -20,4 +20,8 @@ public interface ReservaTemporalRepository extends JpaRepository<ReservaTemporal
     public void deleteByUsuarioAndFuncion(Usuario usuario, Funcion funcion);
 
     public void deleteByVenceBefore(LocalDateTime fecha);
+
+    public long countByFuncion(Funcion funcion);
+
+    public List<ReservaTemporal> findByFuncion(Funcion funcion);
 }

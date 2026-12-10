@@ -1,157 +1,182 @@
 package com.cine.cine.controller;
 
 import com.cine.cine.domain.CompraSesion;
-import com.cine.cine.domain.DetalleVenta;
 import com.cine.cine.domain.Funcion;
 import com.cine.cine.domain.ReservaTemporal;
 import com.cine.cine.domain.Snack;
 import com.cine.cine.domain.Usuario;
-import com.cine.cine.repository.DetalleVentaRepository;
-import com.cine.cine.repository.ReservaTemporalRepository;
+import com.cine.cine.service.CompraService;
 import com.cine.cine.service.FuncionService;
 import com.cine.cine.service.ReservaService;
 import com.cine.cine.service.SnackService;
 import com.cine.cine.service.UsuarioService;
 import jakarta.servlet.http.HttpSession;
 import java.security.Principal;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/compra")
 public class CompraController {
 
+    private final CompraService compraService;
     private final FuncionService funcionService;
     private final UsuarioService usuarioService;
     private final ReservaService reservaService;
     private final SnackService snackService;
-    private final DetalleVentaRepository detalleVentaRepository;
-    private final ReservaTemporalRepository reservaTemporalRepository;
 
-    public CompraController(
-            FuncionService funcionService,
-            UsuarioService usuarioService,
-            ReservaService reservaService,
-            SnackService snackService,
-            DetalleVentaRepository detalleVentaRepository,
-            ReservaTemporalRepository reservaTemporalRepository) {
-
+    public CompraController(CompraService compraService, FuncionService funcionService, UsuarioService usuarioService,
+            ReservaService reservaService, SnackService snackService) {
+        this.compraService = compraService;
         this.funcionService = funcionService;
         this.usuarioService = usuarioService;
         this.reservaService = reservaService;
         this.snackService = snackService;
-        this.detalleVentaRepository = detalleVentaRepository;
-        this.reservaTemporalRepository = reservaTemporalRepository;
     }
 
-    // Muestra los asientos de una función.
+    // --- 1. CANTIDAD DE ENTRADAS (HU-03) ---
     @GetMapping("/entradas/{idFuncion}")
     public String entradas(
-            @PathVariable Integer idFuncion,
-            Principal principal,
-            Model model) {
+            @PathVariable("idFuncion") Integer idFuncion,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        try {
+            Funcion funcion = compraService.obtenerFuncion(idFuncion);
 
-        Funcion funcion = funcionService.getFuncion(idFuncion).orElse(null);
+            model.addAttribute("funcion", funcion);
+            model.addAttribute("capacidad", compraService.calcularCapacidad(funcion));
+            model.addAttribute("disponibles", compraService.calcularDisponibles(funcion));
 
-        if (funcion == null) {
+            return "compra/entradas";
+
+        } catch (RuntimeException e) {
+            // Función inexistente o que ya inició
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
             return "redirect:/";
         }
-
-        Usuario usuario = usuarioService.getUsuarioPorCorreo(principal.getName());
-
-        List<String> todos = generarAsientos(funcion);
-        List<DetalleVenta> ventas =
-                detalleVentaRepository.findByFuncionAndAsientoIsNotNull(funcion);
-
-        List<ReservaTemporal> reservas =
-                reservaTemporalRepository.findByFuncionAndVenceAfter(
-                        funcion, LocalDateTime.now());
-
-        List<String> ocupados = new ArrayList<>();
-        for (DetalleVenta detalle : ventas) {
-            if (detalle.getAsiento() != null) {
-                ocupados.add(detalle.getAsiento());
-            }
-        }
-
-        List<String> reservados = new ArrayList<>();
-        for (ReservaTemporal reserva : reservas) {
-            if (!reserva.getUsuario().getIdUsuario()
-                    .equals(usuario.getIdUsuario())) {
-                reservados.add(reserva.getAsiento());
-            }
-        }
-
-        model.addAttribute("funcion", funcion);
-        model.addAttribute("asientos", todos);
-        model.addAttribute("ocupados", ocupados);
-        model.addAttribute("reservados", reservados);
-
-        return "compra/entradas";
     }
 
-    // Recibe los asientos seleccionados y los reserva temporalmente.
-    @PostMapping("/entradas/{idFuncion}")
-    public String seleccionarEntradas(
-            @PathVariable Integer idFuncion,
-            @RequestParam(value = "asientos", required = false)
-            List<String> asientos,
-            Principal principal,
-            HttpSession session,
+    // --- 2. SELECCIÓN DE ASIENTOS (HU-04) ---
+    @GetMapping("/asientos/{idFuncion}")
+    public String asientos(
+            @PathVariable("idFuncion") Integer idFuncion,
+            @RequestParam("cantidad") int cantidad,
+            Model model,
             RedirectAttributes redirectAttributes) {
-
-        Funcion funcion = funcionService.getFuncion(idFuncion).orElse(null);
-
-        if (funcion == null) {
-            return "redirect:/";
-        }
-
-        if (asientos == null || asientos.isEmpty()) {
-            redirectAttributes.addFlashAttribute(
-                    "error", "Debe seleccionar al menos un asiento.");
-            return "redirect:/compra/entradas/" + idFuncion;
-        }
-
-        // Evita asientos repetidos.
-        asientos = new ArrayList<>(asientos.stream().distinct().toList());
-
-        // Comprueba que todos los asientos pertenezcan a la sala.
-        List<String> validos = generarAsientos(funcion);
-
-        if (!validos.containsAll(asientos)) {
-            redirectAttributes.addFlashAttribute(
-                    "error", "La selección contiene asientos inválidos.");
-            return "redirect:/compra/entradas/" + idFuncion;
-        }
-
-        Usuario usuario = usuarioService.getUsuarioPorCorreo(principal.getName());
-
         try {
-            reservaService.reservar(usuario, funcion, asientos);
-        } catch (IllegalStateException | IllegalArgumentException e) {
+            Funcion funcion = compraService.obtenerFuncion(idFuncion);
+
+            // 1. Si el cliente regresa a esta pantalla se liberan sus asientos retenidos
+            compraService.liberarReservasCliente(funcion, obtenerUsuario());
+
+            // 2. Verificar que existan espacios para la cantidad pedida
+            compraService.validarCantidad(funcion, cantidad);
+
+            // 3. Datos para dibujar la sala
+            model.addAttribute("funcion", funcion);
+            model.addAttribute("cantidad", cantidad);
+            model.addAttribute("filas", compraService.obtenerFilas(funcion.getSala()));
+            model.addAttribute("ocupados", compraService.obtenerAsientosOcupados(funcion));
+
+            return "compra/asientos";
+
+        } catch (RuntimeException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
             return "redirect:/compra/entradas/" + idFuncion;
         }
+    }
 
-        CompraSesion compra = new CompraSesion();
-        compra.setIdFuncion(idFuncion);
-        compra.setCantidad(asientos.size());
-        compra.setAsientos(asientos);
+    // --- 3. RESERVAR LOS ASIENTOS (HU-17) ---
+    @PostMapping("/reservar")
+    public String reservar(
+            @RequestParam("idFuncion") Integer idFuncion,
+            @RequestParam("cantidad") int cantidad,
+            @RequestParam(value = "asientos", required = false) List<String> asientos,
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
+        try {
+            Funcion funcion = compraService.obtenerFuncion(idFuncion);
 
-        session.setAttribute("compra", compra);
+            // La lógica transaccional ocurre en el servicio
+            compraService.reservarAsientos(funcion, asientos, cantidad, obtenerUsuario());
 
-        return "redirect:/compra/snacks";
+            // Los asientos reservados pasan a la sesión para los snacks y el pago
+            CompraSesion compra = new CompraSesion();
+            compra.setIdFuncion(idFuncion);
+            compra.setCantidad(cantidad);
+            compra.setAsientos(asientos);
+            session.setAttribute("compra", compra);
+
+            return "redirect:/compra/resumen/" + idFuncion;
+
+        } catch (RuntimeException e) {
+            // Cantidad distinta, asiento inexistente o tomado por otro cliente
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/compra/asientos/" + idFuncion + "?cantidad=" + cantidad;
+        }
+    }
+
+    // --- 4. RESUMEN CON EL TIEMPO RESTANTE DE LA RESERVA ---
+    @GetMapping("/resumen/{idFuncion}")
+    public String resumen(
+            @PathVariable("idFuncion") Integer idFuncion,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        try {
+            Funcion funcion = compraService.obtenerFuncion(idFuncion);
+            List<ReservaTemporal> reservas = compraService.obtenerReserva(funcion, obtenerUsuario());
+
+            model.addAttribute("idFuncion", idFuncion);
+            model.addAttribute("funcion", funcion);
+            model.addAttribute("detalles", reservas);
+            model.addAttribute("total", compraService.calcularTotalReserva(funcion, reservas));
+            model.addAttribute("segundosRestantes", compraService.calcularSegundosRestantes(reservas));
+
+            return "compra/resumen";
+
+        } catch (RuntimeException e) {
+            // La reserva expiró
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/compra/entradas/" + idFuncion;
+        }
+    }
+
+    // --- 5. CONTINUAR CON LOS SNACKS ---
+    @PostMapping("/confirmar")
+    public String confirmar(
+            @RequestParam("idFuncion") Integer idFuncion,
+            RedirectAttributes redirectAttributes) {
+        try {
+            Funcion funcion = compraService.obtenerFuncion(idFuncion);
+
+            // La reserva debe seguir vigente para continuar (lanza excepción si expiró)
+            compraService.obtenerReserva(funcion, obtenerUsuario());
+
+            return "redirect:/compra/snacks";
+
+        } catch (RuntimeException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/compra/entradas/" + idFuncion;
+        }
+    }
+
+    // --- 6. VOLVER A ELEGIR ASIENTOS DESPUÉS DE UN RECHAZO O RESERVA VENCIDA ---
+    @GetMapping("/asientos")
+    public String volverAsientos(HttpSession session) {
+        CompraSesion compra = (CompraSesion) session.getAttribute("compra");
+
+        if (compra == null) {
+            return "redirect:/";
+        }
+
+        return "redirect:/compra/asientos/" + compra.getIdFuncion() + "?cantidad=" + compra.getCantidad();
     }
 
     // Muestra los snacks disponibles para la empresa de la película.
@@ -262,39 +287,14 @@ public class CompraController {
         return "redirect:/compra/pago";
     }
 
-    // Genera los identificadores de asientos según las filas y columnas de la sala.
-    private List<String> generarAsientos(Funcion funcion) {
-
-        List<String> asientos = new ArrayList<>();
-
-        int filas = funcion.getSala().getFilas();
-        int columnas = funcion.getSala().getAsientosPorFila();
-
-        for (int fila = 0; fila < filas; fila++) {
-
-            String letra = obtenerLetraFila(fila);
-
-            for (int columna = 1; columna <= columnas; columna++) {
-                asientos.add(letra + columna);
-            }
+    private Usuario obtenerUsuario() {
+        // Obtención del usuario autenticado, el username es el correo
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String correo = auth.getName();
+        Usuario usuario = usuarioService.getUsuarioPorCorreo(correo);
+        if (usuario == null) {
+            throw new RuntimeException("Debe iniciar sesión para comprar entradas.");
         }
-
-        return asientos;
-    }
-
-    // Permite generar filas A, B, ..., Z, AA, AB...
-    private String obtenerLetraFila(int numero) {
-
-        StringBuilder resultado = new StringBuilder();
-
-        numero++;
-
-        while (numero > 0) {
-            numero--;
-            resultado.insert(0, (char) ('A' + (numero % 26)));
-            numero /= 26;
-        }
-
-        return resultado.toString();
+        return usuario;
     }
 }
