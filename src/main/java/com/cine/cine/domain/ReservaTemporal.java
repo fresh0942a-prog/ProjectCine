@@ -1,5 +1,13 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
 package com.cine.cine.domain;
 
+/**
+ *
+ * @author barqu
+ */
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import lombok.Data;

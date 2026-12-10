@@ -13,11 +13,14 @@ public class DetalleVenta {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer idDetalleVenta;
-    private Integer idVenta;
     private LocalDateTime fecha;
     private String asiento;
     private Integer cantidad;
     private Double precio;
+
+    @ManyToOne
+    @JoinColumn(name = "id_venta")
+    private Venta venta;
 
     @ManyToOne
     @JoinColumn(name = "id_usuario")

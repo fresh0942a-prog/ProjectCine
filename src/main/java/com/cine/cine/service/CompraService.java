@@ -4,7 +4,6 @@ import com.cine.cine.domain.*;
 import com.cine.cine.repository.DetalleVentaRepository;
 import com.cine.cine.repository.FuncionRepository;
 import com.cine.cine.repository.ReservaTemporalRepository;
-import com.cine.cine.repository.VentaRepository;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -20,14 +19,12 @@ public class CompraService {
     private final FuncionRepository funcionRepository;
     private final DetalleVentaRepository detalleVentaRepository;
     private final ReservaTemporalRepository reservaTemporalRepository;
-    private final VentaRepository ventaRepository;
 
     public CompraService(FuncionRepository funcionRepository, DetalleVentaRepository detalleVentaRepository,
-            ReservaTemporalRepository reservaTemporalRepository, VentaRepository ventaRepository) {
+            ReservaTemporalRepository reservaTemporalRepository) {
         this.funcionRepository = funcionRepository;
         this.detalleVentaRepository = detalleVentaRepository;
         this.reservaTemporalRepository = reservaTemporalRepository;
-        this.ventaRepository = ventaRepository;
     }
 
     // --- 1. Función y disponibilidad (HU-03) ---
@@ -94,7 +91,7 @@ public class CompraService {
     @Transactional
     public void liberarReservasCliente(Funcion funcion, Usuario usuario) {
         // Si el cliente vuelve a elegir asientos, se sueltan los que tenía retenidos en esta función
-        reservaTemporalRepository.deleteByFuncionAndUsuario(funcion, usuario);
+        reservaTemporalRepository.deleteByUsuarioAndFuncion(usuario, funcion);
         reservaTemporalRepository.flush();
     }
 
@@ -146,7 +143,7 @@ public class CompraService {
     @Transactional
     public List<ReservaTemporal> obtenerReserva(Funcion funcion, Usuario usuario) {
         liberarReservasVencidas();
-        List<ReservaTemporal> reservas = reservaTemporalRepository.findByFuncionAndUsuario(funcion, usuario);
+        List<ReservaTemporal> reservas = reservaTemporalRepository.findByUsuarioAndFuncion(usuario, funcion);
         if (reservas.isEmpty()) {
             throw new RuntimeException("Su reserva expiró y los asientos fueron liberados. Seleccione sus asientos de nuevo.");
         }
@@ -159,61 +156,6 @@ public class CompraService {
 
     public Double calcularTotalReserva(Funcion funcion, List<ReservaTemporal> reservas) {
         return funcion.getPrecio() * reservas.size();
-    }
-
-    public Double calcularTotal(List<DetalleVenta> detalles) {
-        // Sumar el precio de todas las líneas de la venta
-        return detalles.stream()
-            .mapToDouble(d -> d.getPrecio() * d.getCantidad())
-            .sum();
-    }
-
-    @Transactional
-    public void cancelarReserva(Integer idFuncion, Usuario usuario) {
-        // Al cancelar, los asientos se liberan de inmediato
-        funcionRepository.findById(idFuncion)
-            .ifPresent(funcion -> reservaTemporalRepository.deleteByFuncionAndUsuario(funcion, usuario));
-    }
-
-    // --- 4. Confirmar la compra ---
-    @Transactional
-    public Integer confirmarCompra(Funcion funcion, Usuario usuario) {
-        // 1. Verificar que la reserva siga vigente (lanza excepción si expiró)
-        List<ReservaTemporal> reservas = obtenerReserva(funcion, usuario);
-
-        // 2. Registrar la venta como pagada (HU-08 agregará aquí el método de pago)
-        Venta venta = new Venta();
-        venta.setFecha(LocalDateTime.now());
-        venta.setTotalEntradas(calcularTotalReserva(funcion, reservas));
-        venta.setTotalSnacks(0.0);
-        venta.setTotal(venta.getTotalEntradas());
-        venta.setEstado(EstadoVenta.PAGADA);
-        venta.setAsientos(String.join(", ", reservas.stream().map(ReservaTemporal::getAsiento).toList()));
-        venta.setUsuario(usuario);
-        venta.setFuncion(funcion);
-        venta = ventaRepository.save(venta);
-
-        // 3. Una línea de detalle por asiento, el asiento queda ocupado para la función
-        for (ReservaTemporal reserva : reservas) {
-            DetalleVenta detalle = new DetalleVenta();
-            detalle.setIdVenta(venta.getIdVenta());
-            detalle.setFecha(venta.getFecha());
-            detalle.setAsiento(reserva.getAsiento());
-            detalle.setCantidad(1);
-            detalle.setPrecio(funcion.getPrecio());
-            detalle.setUsuario(usuario);
-            detalle.setFuncion(funcion);
-            detalleVentaRepository.save(detalle);
-        }
-
-        // 4. La reserva temporal ya no hace falta
-        reservaTemporalRepository.deleteAll(reservas);
-        return venta.getIdVenta();
-    }
-
-    @Transactional(readOnly = true)
-    public List<DetalleVenta> obtenerCompra(Integer idVenta, Usuario usuario) {
-        return detalleVentaRepository.findByIdVentaAndUsuarioAndAsientoIsNotNull(idVenta, usuario);
     }
 
     private void liberarReservasVencidas() {

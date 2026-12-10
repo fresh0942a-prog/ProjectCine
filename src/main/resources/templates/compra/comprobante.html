@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head}"></head>
+
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+
+        <main class="container mt-4 mb-5">
+
+            <div class="text-center mb-4">
+                <h2 class="text-success">¡Compra realizada correctamente!</h2>
+                <p>Tu pago ha sido aprobado y tu compra está confirmada.</p>
+            </div>
+
+            <div class="card shadow mx-auto" style="max-width: 750px;">
+
+                <div class="card-header bg-success text-white text-center">
+                    <h4 class="mb-0">COMPROBANTE DE COMPRA</h4>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="text-center mb-4">
+                        <h5 th:text="${venta.codigoComprobante}"></h5>
+                        <span class="badge text-bg-success">PAGADA</span>
+                    </div>
+
+                    <hr>
+
+                    <h5>Información de la compra</h5>
+
+                    <p>
+                        <strong>Fecha:</strong>
+                        <span th:text="${#temporals.format(venta.fecha, 'dd/MM/yyyy HH:mm')}"></span>
+                    </p>
+
+                    <p>
+                        <strong>Cliente:</strong>
+                        <span th:text="${venta.usuario.nombre}"></span>
+                    </p>
+
+                    <p>
+                        <strong>Película:</strong>
+                        <span th:text="${venta.funcion.pelicula.titulo}"></span>
+                    </p>
+
+                    <p>
+                        <strong>Función:</strong>
+                        <span th:text="${#temporals.format(venta.funcion.fechaHora, 'dd/MM/yyyy HH:mm')}"></span>
+                    </p>
+
+                    <p>
+                        <strong>Sala:</strong>
+                        <span th:text="${venta.funcion.sala.nombre}"></span>
+                    </p>
+
+                    <p>
+                        <strong>Asientos:</strong>
+                        <span th:text="${venta.asientos}"></span>
+                    </p>
+
+                    <hr>
+
+                    <h5>Detalle de la compra</h5>
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Concepto</th>
+                                    <th>Cantidad</th>
+                                    <th>Precio</th>
+                                    <th>Subtotal</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                <tr th:each="detalle : ${detalles}">
+                                    <td>
+                                        <span th:if="${detalle.asiento != null}">
+                                            Entrada - Asiento
+                                            <span th:text="${detalle.asiento}"></span>
+                                        </span>
+
+                                        <span th:if="${detalle.snack != null}"
+                                              th:text="${detalle.snack.nombre}">
+                                        </span>
+                                    </td>
+
+                                    <td th:text="${detalle.cantidad}"></td>
+
+                                    <td>
+                                        ₡<span th:text="${#numbers.formatDecimal(detalle.precio, 1, 'COMMA', 2, 'POINT')}"></span>
+                                    </td>
+
+                                    <td>
+                                        ₡<span th:text="${#numbers.formatDecimal(detalle.precio * detalle.cantidad, 1, 'COMMA', 2, 'POINT')}"></span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <hr>
+
+                    <div class="text-end">
+                        <p>
+                            <strong>Total entradas:</strong>
+                            ₡<span th:text="${#numbers.formatDecimal(venta.totalEntradas, 1, 'COMMA', 2, 'POINT')}"></span>
+                        </p>
+
+                        <p>
+                            <strong>Total snacks:</strong>
+                            ₡<span th:text="${#numbers.formatDecimal(venta.totalSnacks, 1, 'COMMA', 2, 'POINT')}"></span>
+                        </p>
+
+                        <h4 class="text-success">
+                            Total pagado:
+                            ₡<span th:text="${#numbers.formatDecimal(venta.total, 1, 'COMMA', 2, 'POINT')}"></span>
+                        </h4>
+                    </div>
+
+                    <hr>
+
+                    <p>
+                        <strong>Método de pago:</strong>
+                        <span th:text="${venta.metodoPago}"></span>
+                    </p>
+
+                    <p>
+                        <strong>Referencia:</strong>
+                        <span th:text="${venta.referenciaPago}"></span>
+                    </p>
+
+                </div>
+
+                <div class="card-footer text-center">
+                    <button onclick="window.print()"
+                            class="btn btn-outline-primary">
+                        Imprimir comprobante
+                    </button>
+
+                    <a th:href="@{/}"
+                       class="btn btn-secondary">
+                        Volver al inicio
+                    </a>
+                </div>
+
+            </div>
+        </main>
+
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+    </body>
+</html>

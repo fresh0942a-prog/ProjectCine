@@ -1,7 +1,9 @@
 package com.cine.cine.service;
 
 import com.cine.cine.domain.Funcion;
+import com.cine.cine.domain.Pelicula;
 import com.cine.cine.repository.FuncionRepository;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,11 @@ public class FuncionService {
     @Transactional(readOnly = true)
     public List<Funcion> getFunciones() {
         return funcionRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Funcion> getFuncionesDisponibles(Pelicula pelicula) {
+        return funcionRepository.findByPeliculaAndFechaHoraAfterOrderByFechaHora(pelicula, LocalDateTime.now());
     }
 
     @Transactional(readOnly = true)

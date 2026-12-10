@@ -30,6 +30,7 @@
         <java.version>21</java.version>
         <start-class>com.cine.cine.CineApplication</start-class>
         <lombok.version>1.18.48</lombok.version>
+        <maven.compiler.release>17</maven.compiler.release>
     </properties>
     <dependencies>
         <dependency>
@@ -94,10 +95,12 @@
             <artifactId>firebase-admin</artifactId>
             <version>9.5.0</version>
         </dependency>
+        
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
+        
     </dependencies>
 
     <build>
@@ -114,7 +117,7 @@
                         <id>default-compile</id>
                         <phase>compile</phase>
                         <goals>
-                        </goals>
+                            </goals>
                         <configuration>
                             <annotationProcessorPaths>
                                 <path>
@@ -128,7 +131,7 @@
                         <id>default-testCompile</id>
                         <phase>test-compile</phase>
                         <goals>
-                        </goals>
+                            </goals>
                         <configuration>
                             <annotationProcessorPaths>
                                 <path>

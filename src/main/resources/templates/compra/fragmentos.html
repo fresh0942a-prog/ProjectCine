@@ -1,5 +1,6 @@
 <!-- Fragmento 1, muestra la función seleccionada y permite indicar la cantidad de entradas -->
 <section th:fragment="entradas" class="container py-4">
+    <section th:replace="~{general/fragmentos :: pasosCompra(1)}"></section>
     <div th:if="${error}" class="alert alert-danger">[[${error}]]</div>
     <div class="row">
         <div class="col-md-8">
@@ -44,7 +45,7 @@
                         </p>
                         <button type="submit" class="btn btn-success w-100">[[#{compra.continuar}]]</button>
                     </form>
-                    <a th:href="@{/cartelera}" class="btn btn-outline-secondary w-100 mt-2">[[#{accion.regresar}]]</a>
+                    <a th:href="@{/cartelera/detalle/{id}(id=${funcion.pelicula.idPelicula})}" class="btn btn-outline-secondary w-100 mt-2">[[#{accion.regresar}]]</a>
                 </div>
             </div>
         </div>
@@ -86,6 +87,7 @@
 
 <!-- Fragmento 2, muestra los asientos de la sala, los ocupados o retenidos no se pueden seleccionar -->
 <section th:fragment="asientos" class="container py-4">
+    <section th:replace="~{general/fragmentos :: pasosCompra(2)}"></section>
     <div th:if="${error}" class="alert alert-danger">[[${error}]]</div>
     <div class="card">
         <div class="card-header">
@@ -172,7 +174,7 @@
             <div class="text-center">
                 <form th:action="@{/compra/confirmar}" method="post" class="d-inline">
                     <input type="hidden" name="idFuncion" th:value="${idFuncion}"/>
-                    <button type="submit" class="btn btn-success">[[#{compra.confirmar}]]</button>
+                    <button type="submit" class="btn btn-success">[[#{compra.continuar}]]</button>
                 </form>
                 <form th:action="@{/compra/cancelar}" method="post" class="d-inline">
                     <input type="hidden" name="idFuncion" th:value="${idFuncion}"/>
@@ -198,44 +200,4 @@
         mostrarTiempo();
         setInterval(mostrarTiempo, 1000);
     </script>
-</section>
-
-<!-- Fragmento 4, muestra la compra registrada -->
-<section th:fragment="confirmacion" class="container py-4">
-    <div class="card mx-auto" style="max-width: 800px;">
-        <div class="card-header bg-success text-white">
-            <h4 class="mb-0">[[#{compra.registrada}]]</h4>
-        </div>
-        <div class="card-body">
-            <p><strong>[[#{compra.numero}]]:</strong> [[${idVenta}]]</p>
-            <p><strong>[[#{funcion.pelicula}]]:</strong> [[${funcion.pelicula.titulo}]]</p>
-            <p><strong>[[#{funcion.fechaHora}]]:</strong> [[${#temporals.format(funcion.fechaHora, 'dd/MM/yyyy HH:mm')}]]</p>
-            <p><strong>[[#{funcion.sala}]]:</strong> [[${funcion.sala.nombre}]]</p>
-            <table class="table table-striped">
-                <thead class="table-dark">
-                    <tr>
-                        <th>[[#{compra.asiento}]]</th>
-                        <th class="text-end">[[#{funcion.precio}]]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="detalle : ${detalles}">
-                        <td>[[${detalle.asiento}]]</td>
-                        <td class="text-end">[[${#numbers.formatDecimal(detalle.precio, 1, 'COMMA', 2, 'POINT')}]]</td>
-                    </tr>
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <td class="text-end"><strong>[[#{compra.total}]]:</strong></td>
-                        <td class="text-end text-success">
-                            <strong>[[${#numbers.formatDecimal(total, 1, 'COMMA', 2, 'POINT')}]]</strong>
-                        </td>
-                    </tr>
-                </tfoot>
-            </table>
-            <div class="text-center">
-                <a th:href="@{/cartelera}" class="btn btn-primary">[[#{accion.regresar}]]</a>
-            </div>
-        </div>
-    </div>
 </section>
