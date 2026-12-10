@@ -15,6 +15,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/html.html to edit this temp
                 <th>[[#{funcion.empresa}]]</th>
                 <th>[[#{funcion.fechaHora}]]</th>
                 <th>[[#{funcion.precio}]]</th>
+                <th></th>
             </tr>
         </thead>
         <tbody>
@@ -24,6 +25,9 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/html.html to edit this temp
                 <td>[[${funcion.sala.empresa?.nombre}]]</td>
                 <td>[[${#temporals.format(funcion.fechaHora, 'dd/MM/yyyy HH:mm')}]]</td>
                 <td>[[${#numbers.formatDecimal(funcion.precio, 1, 'COMMA', 2, 'POINT')}]]</td>
+                <td>
+                    <a th:href="@{/compra/entradas/}+${funcion.idFuncion}" class="btn btn-danger btn-sm">[[#{funcion.seleccionar}]]</a>
+                </td>
             </tr>
         </tbody>
     </table>

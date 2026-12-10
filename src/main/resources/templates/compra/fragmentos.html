@@ -157,7 +157,7 @@
                 <tbody>
                     <tr th:each="detalle : ${detalles}">
                         <td>[[${detalle.asiento}]]</td>
-                        <td class="text-end">[[${#numbers.formatDecimal(detalle.precio, 1, 'COMMA', 2, 'POINT')}]]</td>
+                        <td class="text-end">[[${#numbers.formatDecimal(funcion.precio, 1, 'COMMA', 2, 'POINT')}]]</td>
                     </tr>
                 </tbody>
                 <tfoot>
@@ -172,11 +172,10 @@
             <div class="text-center">
                 <form th:action="@{/compra/confirmar}" method="post" class="d-inline">
                     <input type="hidden" name="idFuncion" th:value="${idFuncion}"/>
-                    <input type="hidden" name="idVenta" th:value="${idVenta}"/>
                     <button type="submit" class="btn btn-success">[[#{compra.confirmar}]]</button>
                 </form>
                 <form th:action="@{/compra/cancelar}" method="post" class="d-inline">
-                    <input type="hidden" name="idVenta" th:value="${idVenta}"/>
+                    <input type="hidden" name="idFuncion" th:value="${idFuncion}"/>
                     <button type="submit" class="btn btn-outline-danger">[[#{compra.cancelar}]]</button>
                 </form>
             </div>

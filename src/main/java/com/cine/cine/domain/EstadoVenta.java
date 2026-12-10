@@ -1,8 +1,9 @@
 package com.cine.cine.domain;
 
 public enum EstadoVenta {
-    Reservada("Reservada"),
-    Pagada("Pagada");
+    PAGADA("Pagada"),
+    CANCELADA("Cancelada"),
+    RECHAZADA("Rechazada");
 
     private final String valorBD;
 

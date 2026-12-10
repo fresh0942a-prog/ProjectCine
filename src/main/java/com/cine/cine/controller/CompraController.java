@@ -2,6 +2,7 @@ package com.cine.cine.controller;
 
 import com.cine.cine.domain.DetalleVenta;
 import com.cine.cine.domain.Funcion;
+import com.cine.cine.domain.ReservaTemporal;
 import com.cine.cine.domain.Usuario;
 import com.cine.cine.service.CompraService;
 import com.cine.cine.service.UsuarioService;
@@ -88,9 +89,9 @@ public class CompraController {
             Funcion funcion = compraService.obtenerFuncion(idFuncion);
 
             // La lógica transaccional ocurre en el servicio
-            Integer idVenta = compraService.reservarAsientos(funcion, asientos, cantidad, obtenerUsuario());
+            compraService.reservarAsientos(funcion, asientos, cantidad, obtenerUsuario());
 
-            return "redirect:/compra/resumen/" + idFuncion + "/" + idVenta;
+            return "redirect:/compra/resumen/" + idFuncion;
 
         } catch (RuntimeException e) {
             // Cantidad distinta, asiento inexistente o tomado por otro cliente
@@ -100,21 +101,20 @@ public class CompraController {
     }
 
     // --- 4. RESUMEN CON EL TIEMPO RESTANTE DE LA RESERVA ---
-    @GetMapping("/resumen/{idFuncion}/{idVenta}")
+    @GetMapping("/resumen/{idFuncion}")
     public String resumen(
             @PathVariable("idFuncion") Integer idFuncion,
-            @PathVariable("idVenta") Integer idVenta,
             Model model,
             RedirectAttributes redirectAttributes) {
         try {
-            List<DetalleVenta> detalles = compraService.obtenerReserva(idVenta, obtenerUsuario());
+            Funcion funcion = compraService.obtenerFuncion(idFuncion);
+            List<ReservaTemporal> reservas = compraService.obtenerReserva(funcion, obtenerUsuario());
 
             model.addAttribute("idFuncion", idFuncion);
-            model.addAttribute("idVenta", idVenta);
-            model.addAttribute("funcion", detalles.get(0).getFuncion());
-            model.addAttribute("detalles", detalles);
-            model.addAttribute("total", compraService.calcularTotal(detalles));
-            model.addAttribute("segundosRestantes", compraService.calcularSegundosRestantes(detalles));
+            model.addAttribute("funcion", funcion);
+            model.addAttribute("detalles", reservas);
+            model.addAttribute("total", compraService.calcularTotalReserva(funcion, reservas));
+            model.addAttribute("segundosRestantes", compraService.calcularSegundosRestantes(reservas));
 
             return "compra/resumen";
 
@@ -127,8 +127,8 @@ public class CompraController {
 
     // --- 5. CANCELAR, LOS ASIENTOS SE LIBERAN DE INMEDIATO ---
     @PostMapping("/cancelar")
-    public String cancelar(@RequestParam("idVenta") Integer idVenta) {
-        compraService.cancelarReserva(idVenta, obtenerUsuario());
+    public String cancelar(@RequestParam("idFuncion") Integer idFuncion) {
+        compraService.cancelarReserva(idFuncion, obtenerUsuario());
         return "redirect:/cartelera";
     }
 
@@ -136,10 +136,10 @@ public class CompraController {
     @PostMapping("/confirmar")
     public String confirmar(
             @RequestParam("idFuncion") Integer idFuncion,
-            @RequestParam("idVenta") Integer idVenta,
             RedirectAttributes redirectAttributes) {
         try {
-            compraService.confirmarCompra(idVenta, obtenerUsuario());
+            Funcion funcion = compraService.obtenerFuncion(idFuncion);
+            Integer idVenta = compraService.confirmarCompra(funcion, obtenerUsuario());
             return "redirect:/compra/confirmacion/" + idVenta;
 
         } catch (RuntimeException e) {
@@ -170,6 +170,7 @@ public class CompraController {
         // Obtención del usuario autenticado, el username es el correo
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         String correo = auth.getName();
-        return usuarioService.getUsuarioPorCorreo(correo).get();
+        return usuarioService.getUsuarioPorCorreo(correo)
+            .orElseThrow(() -> new RuntimeException("Debe iniciar sesión para comprar entradas."));
     }
 }
