@@ -36,4 +36,4 @@ El enfoque **multiempresa** permite adaptar el sistema a distintas empresas del 
 
 ## Estado del proyecto
 
-En desarrollo — fase de análisis y definición de historias de usuario.
+Finalizado — fase final en produccion.
