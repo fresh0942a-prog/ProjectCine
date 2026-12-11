@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+
+        <main class="container mt-4 mb-5">
+            <h2 class="mb-3">[[#{venta.detalle}]]</h2>
+
+            <div class="card mb-4">
+                <div class="card-body">
+                    <p><strong>[[#{venta.cliente}]]:</strong> [[${venta.usuario.nombre}]] ([[${venta.usuario.correo}]])</p>
+                    <p><strong>[[#{venta.fecha}]]:</strong> [[${#temporals.format(venta.fecha, 'dd/MM/yyyy HH:mm')}]]</p>
+                    <p><strong>[[#{venta.pelicula}]]:</strong> [[${venta.funcion.pelicula.titulo}]]</p>
+                    <p><strong>[[#{venta.funcion}]]:</strong> [[${#temporals.format(venta.funcion.fechaHora, 'dd/MM/yyyy HH:mm')}]]</p>
+                    <p><strong>[[#{venta.sala}]]:</strong> [[${venta.funcion.sala.nombre}]]</p>
+                    <p><strong>[[#{venta.asientos}]]:</strong> [[${venta.asientos}]]</p>
+                    <p><strong>[[#{venta.metodoPago}]]:</strong> [[${venta.metodoPago}]]</p>
+                    <p><strong>[[#{venta.referencia}]]:</strong> **** [[${venta.referenciaPago}]]</p>
+                    <p>
+                        <strong>[[#{venta.estado}]]:</strong>
+                        <span class="badge"
+                              th:classappend="${venta.estado == 'PAGADA'} ? 'text-bg-success' : (${venta.estado == 'RECHAZADA'} ? 'text-bg-danger' : 'text-bg-secondary')"
+                              th:text="#{${'venta.estado.' + venta.estado}}"></span>
+                    </p>
+                </div>
+            </div>
+
+            <h5>[[#{venta.snacks}]]</h5>
+            <div th:if="${venta.totalSnacks == null or venta.totalSnacks == 0}" class="alert alert-light border">[[#{venta.sinSnacks}]]</div>
+            <table class="table table-sm mb-4" th:if="${venta.totalSnacks != null and venta.totalSnacks > 0}">
+                <thead>
+                    <tr>
+                        <th>[[#{venta.snackNombre}]]</th>
+                        <th>[[#{venta.cantidad}]]</th>
+                        <th>[[#{venta.precio}]]</th>
+                        <th>[[#{venta.subtotal}]]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="detalle : ${detalles}" th:if="${detalle.snack != null}">
+                        <td th:text="${detalle.snack.nombre}"></td>
+                        <td th:text="${detalle.cantidad}"></td>
+                        <td>₡<span th:text="${#numbers.formatDecimal(detalle.precio, 1, 'COMMA', 2, 'POINT')}"></span></td>
+                        <td>₡<span th:text="${#numbers.formatDecimal(detalle.precio * detalle.cantidad, 1, 'COMMA', 2, 'POINT')}"></span></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p><strong>[[#{venta.totalEntradas}]]:</strong> ₡[[${#numbers.formatDecimal(venta.totalEntradas, 1, 'COMMA', 2, 'POINT')}]]</p>
+            <p><strong>[[#{venta.totalSnacks}]]:</strong> ₡[[${#numbers.formatDecimal(venta.totalSnacks, 1, 'COMMA', 2, 'POINT')}]]</p>
+            <p class="fs-5"><strong>[[#{venta.total}]]:</strong> ₡[[${#numbers.formatDecimal(venta.total, 1, 'COMMA', 2, 'POINT')}]]</p>
+
+            <div class="d-flex gap-2 mt-4">
+                <a th:if="${venta.estado == 'PAGADA'}" th:href="@{/compra/comprobante/{id}(id=${venta.idVenta})}"
+                   class="btn btn-success">[[#{venta.verComprobante}]]</a>
+                <a th:href="@{/venta/listado}" class="btn btn-secondary">[[#{accion.regresar}]]</a>
+            </div>
+        </main>
+
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+    </body>
+</html>

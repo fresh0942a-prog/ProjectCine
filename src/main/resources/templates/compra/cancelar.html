@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+
+        <main class="container mt-4 mb-5">
+            <div class="card mx-auto" style="max-width: 700px;">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">[[#{cancelacion.titulo}]]</h4>
+                </div>
+                <div class="card-body">
+                    <p><strong th:text="${venta.funcion.pelicula.titulo}"></strong></p>
+                    <p>
+                        [[${#temporals.format(venta.funcion.fechaHora, 'dd/MM/yyyy HH:mm')}]]
+                        - [[${venta.funcion.sala.nombre}]]
+                    </p>
+                    <p>[[#{venta.asientos}]]: [[${venta.asientos}]]</p>
+                    <p>[[#{venta.total}]]: ₡[[${#numbers.formatDecimal(venta.total, 1, 'COMMA', 2, 'POINT')}]]</p>
+
+                    <div class="alert alert-warning">
+                        <strong>[[#{cancelacion.politicaTitulo}]]</strong><br/>
+                        [[#{cancelacion.politica}]]
+                    </div>
+
+                    <p>[[#{cancelacion.pregunta}]]</p>
+
+                    <form th:action="@{/mis-compras/cancelar/{id}(id=${venta.idVenta})}" method="post" class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger">[[#{cancelacion.confirmar}]]</button>
+                        <a th:href="@{/mis-compras}" class="btn btn-secondary">[[#{cancelacion.volver}]]</a>
+                    </form>
+                </div>
+            </div>
+        </main>
+
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+    </body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+
+        <main class="container mt-4 mb-5">
+            <h2 class="mb-3">[[#{reporte.titulo}]]</h2>
+
+            <form th:action="@{/reporte}" method="get" class="row g-2 align-items-end mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">[[#{venta.desde}]]</label>
+                    <input type="datetime-local" name="desde" class="form-control" th:value="${desde}"/>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">[[#{venta.hasta}]]</label>
+                    <input type="datetime-local" name="hasta" class="form-control" th:value="${hasta}"/>
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">[[#{reporte.generar}]]</button>
+                    <a th:href="@{/reporte}" class="btn btn-outline-secondary">[[#{venta.limpiar}]]</a>
+                </div>
+            </form>
+            <p class="text-muted small">[[#{reporte.nota}]]</p>
+
+            <div th:if="${cantidadVentas == 0}" class="alert alert-info">[[#{reporte.sinVentas}]]</div>
+
+            <div th:unless="${cantidadVentas == 0}">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <div class="card text-center h-100">
+                            <div class="card-body">
+                                <div class="text-muted">[[#{reporte.ingresosEntradas}]]</div>
+                                <div class="fs-4">₡[[${#numbers.formatDecimal(ingresosEntradas, 1, 'COMMA', 2, 'POINT')}]]</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center h-100">
+                            <div class="card-body">
+                                <div class="text-muted">[[#{reporte.ingresosSnacks}]]</div>
+                                <div class="fs-4">₡[[${#numbers.formatDecimal(ingresosSnacks, 1, 'COMMA', 2, 'POINT')}]]</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center h-100 border-success">
+                            <div class="card-body">
+                                <div class="text-muted">[[#{reporte.ingresosTotal}]]</div>
+                                <div class="fs-4 text-success">₡[[${#numbers.formatDecimal(ingresosTotal, 1, 'COMMA', 2, 'POINT')}]]</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center h-100">
+                            <div class="card-body">
+                                <div class="text-muted">[[#{reporte.entradasVendidas}]]</div>
+                                <div class="fs-4">[[${entradasVendidas}]]</div>
+                                <small class="text-muted">[[#{reporte.ventasPagadas}]]: [[${cantidadVentas}]]</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h5>[[#{reporte.peliculasTop}]]</h5>
+                <table class="table table-striped" style="max-width: 600px;">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>#</th>
+                            <th>[[#{venta.pelicula}]]</th>
+                            <th>[[#{reporte.entradasVendidas}]]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="item, estado : ${peliculasTop}">
+                            <td th:text="${estado.count}"></td>
+                            <td th:text="${item.key}"></td>
+                            <td th:text="${item.value}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+    </body>
+</html>

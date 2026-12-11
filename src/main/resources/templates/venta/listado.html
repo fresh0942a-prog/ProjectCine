@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+
+        <main class="container mt-4 mb-5">
+            <h2 class="mb-3">[[#{venta.listado}]]</h2>
+
+            <form th:action="@{/venta/listado}" method="get" class="row g-2 align-items-end mb-4">
+                <div class="col-md-3">
+                    <label class="form-label">[[#{venta.desde}]]</label>
+                    <input type="datetime-local" name="desde" class="form-control" th:value="${desde}"/>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">[[#{venta.hasta}]]</label>
+                    <input type="datetime-local" name="hasta" class="form-control" th:value="${hasta}"/>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">[[#{venta.pelicula}]]</label>
+                    <select name="idPelicula" class="form-select">
+                        <option value="">[[#{venta.todas}]]</option>
+                        <option th:each="p : ${peliculas}" th:value="${p.idPelicula}"
+                                th:text="${p.titulo}" th:selected="${p.idPelicula == idPelicula}"></option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">[[#{venta.estado}]]</label>
+                    <select name="estado" class="form-select">
+                        <option value="">[[#{venta.todos}]]</option>
+                        <option value="PAGADA" th:selected="${estado == 'PAGADA'}">[[#{venta.estado.PAGADA}]]</option>
+                        <option value="RECHAZADA" th:selected="${estado == 'RECHAZADA'}">[[#{venta.estado.RECHAZADA}]]</option>
+                        <option value="CANCELADA" th:selected="${estado == 'CANCELADA'}">[[#{venta.estado.CANCELADA}]]</option>
+                    </select>
+                </div>
+                <div class="col-12 d-flex gap-2 mt-2">
+                    <button type="submit" class="btn btn-primary">[[#{venta.filtrar}]]</button>
+                    <a th:href="@{/venta/listado}" class="btn btn-outline-secondary">[[#{venta.limpiar}]]</a>
+                </div>
+            </form>
+
+            <div th:if="${#lists.isEmpty(ventas)}" class="alert alert-info">[[#{listado.sinDatos}]]</div>
+
+            <div th:unless="${#lists.isEmpty(ventas)}" class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>[[#{venta.cliente}]]</th>
+                            <th>[[#{venta.fecha}]]</th>
+                            <th>[[#{venta.funcion}]]</th>
+                            <th>[[#{venta.asientos}]]</th>
+                            <th>[[#{venta.snacks}]]</th>
+                            <th>[[#{venta.total}]]</th>
+                            <th>[[#{venta.estado}]]</th>
+                            <th>[[#{general.acciones}]]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="venta : ${ventas}">
+                            <td th:text="${venta.usuario.nombre}"></td>
+                            <td th:text="${#temporals.format(venta.fecha, 'dd/MM/yyyy HH:mm')}"></td>
+                            <td>
+                                <div th:text="${venta.funcion.pelicula.titulo}"></div>
+                                <small class="text-muted" th:text="${#temporals.format(venta.funcion.fechaHora, 'dd/MM/yyyy HH:mm')} + ' - ' + ${venta.funcion.sala.nombre}"></small>
+                            </td>
+                            <td th:text="${venta.asientos}"></td>
+                            <td>₡<span th:text="${#numbers.formatDecimal(venta.totalSnacks, 1, 'COMMA', 2, 'POINT')}"></span></td>
+                            <td>₡<span th:text="${#numbers.formatDecimal(venta.total, 1, 'COMMA', 2, 'POINT')}"></span></td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${venta.estado == 'PAGADA'} ? 'text-bg-success' : (${venta.estado == 'RECHAZADA'} ? 'text-bg-danger' : 'text-bg-secondary')"
+                                      th:text="#{${'venta.estado.' + venta.estado}}"></span>
+                            </td>
+                            <td>
+                                <a th:href="@{/venta/detalle/{id}(id=${venta.idVenta})}" class="btn btn-sm btn-outline-primary">[[#{venta.ver}]]</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+    </body>
+</html>
